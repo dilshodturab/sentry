@@ -40,7 +40,8 @@ the copy is marked as failed. The first backup is long, but writes wait only dur
 
 ## Restore
 
-1. Choose the backup and the new server. The app copies the files to a temporary folder and shows what will change.
+1. Choose a backup in the list, click **Restore** and choose the server. The app copies the files to a temporary folder
+   there and shows what will change.
 2. Type the server name. Only then are programs installed and files and databases replaced.
 
 What was there before is kept: replaced files in `/root/.server-backup/replaced-….tar`, the old MongoDB folder in
@@ -52,21 +53,24 @@ Programs are installed only on Ubuntu and Debian.
 ## Keys
 
 The page looks and works like a terminal program. On Omarchy it also takes the colors of your current theme.
-Buttons show their key, for example **b** Back up. The mouse works everywhere too.
+Buttons show their key, for example **b** Back up now. The mouse works everywhere too.
 
 | Key | What it does |
 | --- | --- |
-| `1` `2` `3` `4` | Servers, Restore, History, Settings |
-| `↑` `↓` or `k` `j` | Choose a server |
-| `b` `r` `o` `s` | Back up, restore, open backups, settings of the chosen server |
+| `1` `2` `3` | Backups, History, App settings |
+| `↑` `↓` or `k` `j` | Move in a list |
+| `←` `→` | Go to the servers, the backups or the files. In a folder tree: close or open a folder |
+| `b` `s` | Back up the server, change its settings |
+| `r` `o` or `Enter` `x` | Restore, open or delete the chosen backup |
+| `f` | Restore only the file or folder you opened in the list of files |
+| `Space` | Tick a backup, to delete several at once |
 | `a` `B` | Add a server, back up all servers |
-| `d` | Details of the running job |
-| `Esc` | Leave a text field, then cancel |
+| `Esc` | Leave a text field, then go back |
 
 ## Open backups as folders
 
-**Open backups** on the Servers page shows each backup as a normal read-only folder with its date, for example
-`2026-12-25 03-00`, and opens the file manager. Copy out what you need, then click **Close**. It uses no extra disk
+**Open in file manager** opens the chosen backup as a normal read-only folder with its date, for example
+`2026-12-25 03-00`. The other backups are next to it. Copy out what you need, then click **Close folders**. It uses no extra disk
 space and needs the package `fuse3`. While it is open, programs of your user can read these files without the password.
 Databases are not shown there.
 
@@ -78,8 +82,8 @@ Databases are not shown there.
 
 ## Deleting old backups
 
-The app never deletes a backup by itself. Choose the server, tick the backups you do not need and
-delete them. Each backup is complete on its own, so deleting one never damages another. The app warns you when the disk
+The app never deletes a backup by itself. Choose a backup, or tick several, and click
+**Delete**. Each backup is complete on its own, so deleting one never damages another. The app warns you when the disk
 is almost full.
 
 ## Files

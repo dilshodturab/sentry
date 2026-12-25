@@ -5,7 +5,7 @@ import { getConfig, getServer, validName, getSecrets, editSecrets, serverSecrets
 import { jobs, view, stopJob, readHistory } from './jobs.js'
 import { backupServer, startBackup, startCheck, startDelete, known, refresh } from './backup.js'
 import { prepareRestore, applyRestore, discardRestore, browse } from './restore.js'
-import { openView, closeView, viewPath, showFolder } from './view.js'
+import { openView, closeView, viewPath, runPath, showFolder } from './view.js'
 import { startScheduler, syncTimers, forecast, problems } from './schedule.js'
 import { ask, askFast, access, needRoot, givePassword, skipPassword, forgetPassword, isRemembered, NeedPassword, sshHosts } from './ssh.js'
 import { sendAlert, findTelegramChat } from './alerts.js'
@@ -16,6 +16,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 // The page is read from disk each time, but this program is not. After an update they do not fit together.
 const codeTime = () => Math.max(...readdirSync(import.meta.dirname).map(f => statSync(join(import.meta.dirname, f)).mtimeMs))
 const startCode = codeTime()
+/** Reads the backup lists the app has not seen yet, for example of a new server. */
+const readNew = () => { for (const s of getConfig().servers) for (const d of s.to) if (!known.has(`${s.name}>${d}`)) refresh(s.name, d).catch(() => {}) }
 const later = () => { syncTimers().catch(e => problems.set('timers', e.message)) }
 const hostName = h => { if (!validName(h)) throw new Error('Choose a server'); return h }
 /** Before a job starts: ask for missing sudo passwords. A server that does not answer is reported by its job. */
@@ -24,7 +26,7 @@ async function passwordsFor(hosts) {
   const e = all.find(x => x instanceof NeedPassword)
   if (e) throw e
 }
-const summary = r => ({ id: r.id, time: r.time, bytes: r.bytes, added: r.added, has: r.has })
+const summary = r => ({ id: r.id, time: r.time, bytes: r.bytes, added: r.added, has: r.has, folders: r.parts.find(p => p.part === 'files')?.paths || [] })
 
 function overview() {
   const c = getConfig(), secrets = getSecrets(), history = readHistory()
@@ -50,11 +52,11 @@ function overview() {
 const routes = {
   'GET /api/state': () => overview(),
   'GET /api/ssh-hosts': () => sshHosts(),
-  'POST /api/servers': b => { addServer(b.name); return {} },
+  'POST /api/servers': b => { addServer(b.name); readNew(); return {} },
   'POST /api/servers/remove': b => { removeServer(b.name); later(); return {} },
   'POST /api/settings': b => {
     updateSettings(b.server ?? null, b.changes)
-    later(); return {}
+    later(); readNew(); return {}
   },
   'POST /api/mongo-login': b => {
     getServer(b.server)
@@ -63,7 +65,7 @@ const routes = {
     editSecrets(s => { if (b.uri) s.servers[b.server].mongoUri = b.uri; else delete s.servers[b.server].mongoUri })
     later(); return {}
   },
-  'POST /api/storage': b => { setStorage(b.path); known.clear(); for (const s of getConfig().servers) for (const d of s.to) refresh(s.name, d).catch(() => {}); return {} },
+  'POST /api/storage': b => { setStorage(b.path); known.clear(); readNew(); return {} },
   'POST /api/telegram': async b => {
     const found = await findTelegramChat(b.token || getSecrets().telegram?.token, b.username)
     editSecrets(s => { s.telegram = found }); later(); return {}
@@ -105,7 +107,7 @@ const routes = {
   'POST /api/check': b => { startCheck(b.server, b.to); return {} },
   'POST /api/open': async b => {
     if (!getServer(b.server).to.includes(b.to)) throw new Error('Unknown backup place')
-    const path = await openView(b.server, b.to)
+    const all = await openView(b.server, b.to), path = runPath(b.server, b.to, b.run) || all
     showFolder(path); return { path }
   },
   'POST /api/close': b => { closeView(b.server, b.to); return {} },

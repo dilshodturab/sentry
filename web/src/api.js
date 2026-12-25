@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 
-export const store = reactive({ data: null, offline: false, toast: null, ask: null })
+export const store = reactive({ data: null, offline: false, toast: null, ask: null, confirm: null })
 
 /** Like post, but when the server needs a sudo password it asks for it and then tries again. */
 export async function call(path, body) {
@@ -43,18 +43,35 @@ export function paint(colors) {
 let timer
 export async function load() {
   clearTimeout(timer)
-  try { store.data = await call('state'); store.offline = false; paint(store.data.colors) } catch (e) { store.offline = e instanceof TypeError ? 'The app is not running. Start it again to continue.' : e.message }
+  try { store.data = await call('state'); store.offline = false; paint(store.data.colors); tellFinished(store.data.history) } catch (e) { store.offline = e instanceof TypeError ? 'The app is not running. Start it again to continue.' : e.message }
   const busy = store.data?.jobs.some(j => j.status === 'running')
   timer = setTimeout(load, busy ? 1000 : 4000)
 }
 
 let hide
+/** Shows a message in the bottom line. Errors stay until they are closed or the next action starts. */
 export function toast(text, bad = false) {
   store.toast = { text, bad }
-  clearTimeout(hide); hide = setTimeout(() => { store.toast = null }, bad ? 9000 : 4000)
+  clearTimeout(hide); if (!bad) hide = setTimeout(() => { store.toast = null }, 6000)
+}
+/** Asks a yes or no question in a popup. */
+export const confirm = q => new Promise(done => { store.confirm = { ...q, done: ok => { store.confirm = null; done(ok) } } })
+
+// Says how a job ended, on whatever page the person is.
+let seen
+function tellFinished(history) {
+  const at = history.findIndex(h => h.id === seen), fresh = seen === undefined ? [] : at < 0 ? history.slice(0, 1) : history.slice(0, at)
+  seen = history[0]?.id ?? ''
+  for (const h of fresh.reverse()) {
+    const what = { backup: `Backup of ${h.server}`, restore: `Restore to ${h.target}`, check: `Check of the backups of ${h.server}`, delete: `Deleting backups of ${h.server}` }[h.type]
+    if (h.error === 'Stopped') toast(`${what} stopped`)
+    else if (h.status === 'failed') toast(`${what} failed: ${h.error}`, true)
+    else if (h.status === 'done' && !store.toast?.bad) toast(`${what} finished${h.added ? `, ${size(h.added)} of new data` : ''}`)
+  }
 }
 /** Does something, shows the error if it fails, and refreshes the page. */
 export async function act(path, body = {}, done) {
+  store.toast = null
   try { const r = await call(path, body); if (done) toast(done); await load(); return r ?? true } catch (e) { toast(e.message, true); return null }
 }
 
@@ -70,4 +87,5 @@ export const when = t => {
   const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   return days === 0 ? `today, ${time}` : days === 1 ? `yesterday, ${time}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, ${time}`
 }
+export const has = r => ['files', r.has.mongodb && 'MongoDB', r.has.postgres.length && 'PostgreSQL'].filter(Boolean).join(', ')
 export const seconds = ms => (ms < 60e3 ? `${(ms / 1000).toFixed(1)} s` : `${Math.floor(ms / 60e3)} min ${Math.round((ms % 60e3) / 1000)} s`)

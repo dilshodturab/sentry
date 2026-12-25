@@ -9,6 +9,8 @@ import { openRepo } from './repo.js'
 const ROOT = join(DATA_DIR, 'open'), MOUNTS = join(DATA_DIR, 'mounts')
 const views = new Map()
 export const viewPath = (source, dest) => views.get(`${source}>${dest}`)?.path || null
+/** The folder of one backup in an open view. */
+export const runPath = (source, dest, run) => { const v = views.get(`${source}>${dest}`), name = v?.names.get(run); return name ? join(v.path, name) : null }
 
 const pad = n => String(n).padStart(2, '0')
 /** 2026-12-25 03-00, in the time of this computer. restic itself would use the server's time zone. */
@@ -40,6 +42,7 @@ export function fusePath(path = process.env.PATH || '/usr/bin') {
 }
 
 function link(path, mount, runs) {
+  const names = new Map()
   clearLinks(path)
   mkdirSync(path, { recursive: true, mode: 0o700 })
   for (const r of [...runs].reverse()) {
@@ -47,7 +50,9 @@ function link(path, mount, runs) {
     let free = name
     for (let i = 2; ls(path).includes(free); i++) free = `${name} (${i})`
     symlinkSync(join(mount, r.snapshot), join(path, free))
+    names.set(r.id, free)
   }
+  return names
 }
 
 function stop(key) {
@@ -71,13 +76,13 @@ export function openView(source, dest) {
 async function start(key, source, dest) {
   const repo = await openRepo(source, dest)
   const runs = (await repo.runs()).filter(r => r.complete)
-    .map(r => ({ time: r.time, snapshot: r.parts.find(p => p.part === 'files')?.snapshot })).filter(r => r.snapshot)
+    .map(r => ({ id: r.id, time: r.time, snapshot: r.parts.find(p => p.part === 'files')?.snapshot })).filter(r => r.snapshot)
   if (!runs.length) throw new Error('There are no backups to open yet')
   const name = dest === 'local' ? source : `${source} on ${dest}`
   const path = join(ROOT, name), mount = join(MOUNTS, name)
   const ready = () => { const have = ls(mount); return runs.every(r => have.includes(r.snapshot)) }
   if (views.has(key)) {
-    if (ready()) { link(path, mount, runs); return path }
+    if (ready()) { views.get(key).names = link(path, mount, runs); return path }
     stop(key) // there is a newer backup
   }
   unmount(mount) // left over from a crash
@@ -91,8 +96,7 @@ async function start(key, source, dest) {
   proc.on('exit', () => { ended = true; if (views.get(key)?.proc === proc) stop(key) })
   for (let i = 0; i < 300 && !ended; i++) {
     if (/now serving/i.test(text) && ready()) {
-      views.set(key, { proc, path, mount })
-      link(path, mount, runs)
+      views.set(key, { proc, path, mount, names: link(path, mount, runs) })
       return path
     }
     await new Promise(r => setTimeout(r, 100))

@@ -1,50 +1,65 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { store, act, place, when, seconds } from './api.js'
+import { store, act, place, when } from './api.js'
 import JobProgress from './JobProgress.vue'
 import BackupList from './BackupList.vue'
+import FileBrowser from './FileBrowser.vue'
+import HistoryTable from './HistoryTable.vue'
+import RestoreView from './RestoreView.vue'
 import ServerSettings from './ServerSettings.vue'
 
-const props = defineProps({ s: Object }), emit = defineEmits(['restore'])
-const open = ref(false), opening = ref('')
-async function show(to) { opening.value = to; await act('open', { server: props.s.name, to }); opening.value = '' }
-const job = to => store.data.jobs.find(j => ['backup', 'check', 'delete'].includes(j.type) && j.server === props.s.name && j.to === to && j.status === 'running')
-const busy = computed(() => props.s.to.some(job))
-const what = computed(() => ['files', props.s.mongodb !== 'off' && 'MongoDB', props.s.postgres !== 'off' && 'PostgreSQL'].filter(Boolean).join(', '))
-const any = computed(() => props.s.places.some(p => p.runs.length))
-// Only one button can have a key, so with several places it is the first one.
-const first = p => p === props.s.places.find(x => x.runs.length && !x.open && !job(x.to))
+const props = defineProps({ s: Object, view: String }), emit = defineEmits(['view'])
+const from = ref(null), file = ref('') // the backup to restore, and the one file or folder of it
+const cur = ref(null), chosen = ref('') // the backup and the file the person looks at now
+function restore(run, path = '') { from.value = run; file.value = path; emit('view', 'restore') }
+const mine = computed(() => store.data.jobs.filter(j => j.server === props.s.name && ['running', 'waiting'].includes(j.status)))
+const jobs = computed(() => mine.value.filter(j => j.type !== 'restore'))
+const restoring = computed(() => mine.value.find(j => j.type === 'restore'))
+const past = computed(() => store.data.history.filter(h => h.server === props.s.name || h.target === props.s.name))
+const failed = computed(() => props.s.places.filter(p => p.last?.status === 'failed' && !jobs.value.some(j => j.to === p.to)))
+const on = p => (props.s.places.length > 1 ? ` to ${place(p.to)}` : '')
 </script>
 
 <template>
-  <section class="box stack">
-    <h2>{{ s.name }}{{ open ? ' settings' : '' }}</h2>
-    <ServerSettings v-if="open" :s="s" @close="open = false" />
+  <div class="col work">
+    <section v-if="view === 'settings'" class="box fill" data-pane>
+      <h2>{{ s.name }}: settings</h2>
+      <ServerSettings class="body" :s="s" @close="emit('view', 'list')" />
+    </section>
+    <section v-else-if="view === 'restore' && (from || restoring)" class="box fill" data-pane>
+      <h2>{{ s.name }}: restore</h2>
+      <RestoreView class="body" :s="s" :from="from" :file="file" @close="emit('view', 'list')" />
+    </section>
     <template v-else>
-      <div class="row">
-        <button class="go" data-key="b" :disabled="busy" @click="act('backup', { server: s.name })">Back up</button>
-        <button data-key="r" :disabled="!any" @click="emit('restore')">Restore</button>
-        <button data-key="s" @click="open = true">Settings</button>
-        <span class="soft">Saves {{ what }}</span>
-      </div>
-      <div v-for="(p, i) in s.places" :key="p.to" class="stack tight">
+      <div class="tops" :class="{ busy: jobs.length }">
+      <section class="box backups" data-pane data-main>
+        <h2>{{ s.name }}: backups</h2>
         <div class="row">
-          <h3 class="grow">Backups on {{ place(p.to) }}</h3>
-          <button v-if="p.runs.length && !p.open && !job(p.to)" :data-key="first(p) ? 'o' : undefined" :disabled="opening === p.to" @click="show(p.to)">{{ opening === p.to ? 'Opening…' : 'Open backups' }}</button>
+          <button class="go" data-key="b" :disabled="jobs.length > 0" @click="act('backup', { server: s.name }, 'Backup started')">Back up now</button>
+          <button data-key="s" @click="emit('view', 'settings')">Server settings</button>
         </div>
-        <JobProgress v-if="job(p.to)" :job="job(p.to)" :first="!i" />
-        <template v-else>
-          <p v-if="p.last?.status === 'failed'" class="note bad">The backup {{ when(p.last.startedAt) }} failed: {{ p.last.error }}</p>
-          <p v-for="w in p.last?.warnings || []" :key="w" class="note warn">{{ w }}</p>
-          <p v-if="p.last?.lockMs != null" class="soft">MongoDB writes waited {{ seconds(p.last.lockMs) }} during the last backup.</p>
-        </template>
-        <div v-if="p.open" class="stack tight">
-          <p>Your backups are open as folders, one for each date. You can copy files out, but not change them.<template v-if="s.mongodb !== 'off' || s.postgres !== 'off'"> Databases are not shown here: use Restore for them.</template></p>
-          <div class="row"><span class="path grow going">{{ p.open }}</span><button :disabled="opening === p.to" @click="show(p.to)">Show folder</button><button @click="act('close', { server: s.name, to: p.to })">Close</button></div>
-        </div>
-        <BackupList v-if="p.runs.length || p.unfinished.length" :server="s.name" :p="p" :busy="busy" />
-        <p v-else-if="!job(p.to)" class="soft">{{ p.loaded || p.last ? 'No backups yet.' : 'Reading backups…' }}</p>
+        <p v-for="p in failed" :key="p.to" class="note bad">The last backup{{ on(p) }}, {{ when(p.last.startedAt) }}, {{ p.last.error === 'Stopped' ? 'was stopped.' : `failed: ${p.last.error}` }}</p>
+        <div v-if="restoring" class="row"><span class="warn">{{ restoring.status === 'waiting' ? `The restore to ${restoring.target} waits for you to confirm it.` : `A restore to ${restoring.target} is running.` }}</span><button data-key="v" @click="emit('view', 'restore')">Show it</button></div>
+        <BackupList :s="s" :busy="jobs.length > 0" @restore="r => restore(r)" @choose="r => cur = r" />
+      </section>
+      <section v-if="cur" class="box files" data-pane>
+        <h2>Files of {{ when(cur.time) }}</h2>
+        <FileBrowser v-model="chosen" class="body" :server="s.name" :run="cur" />
+        <p v-if="cur.has.mongodb || cur.has.postgres.length" class="soft">Also in this backup: {{ [cur.has.mongodb && 'MongoDB', cur.has.postgres.length && `PostgreSQL (${cur.has.postgres.join(', ')})`].filter(Boolean).join(', ') }}</p>
+        <div v-if="chosen && !cur.bad" class="row"><button data-key="f" @click="restore(cur, chosen)">Restore only this</button><span class="path grow">{{ chosen }}</span></div>
+        <p v-else-if="!cur.bad" class="soft">Open a folder to see its files, or to restore only one of them.</p>
+      </section>
       </div>
+      <section class="box activity" :class="{ busy: jobs.length }">
+        <h2>{{ jobs.length ? 'Running now' : 'Last activity' }}</h2>
+        <div class="body">
+          <JobProgress v-for="j in jobs" :key="j.id" :job="j" />
+          <template v-if="!jobs.length">
+            <HistoryTable v-if="past.length" :list="past" />
+            <p v-else class="soft">Nothing yet. While a backup runs, you see here which files are being copied.</p>
+          </template>
+        </div>
+      </section>
     </template>
-  </section>
+  </div>
 </template>

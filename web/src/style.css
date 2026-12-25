@@ -10,15 +10,25 @@
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/var(--l) monospace; font-variant-ligatures: none }
 h2, h3, p, ul { margin: 0; padding: 0 } h2, h3, strong { font-size: inherit; font-weight: 700 }
 
-.app { max-width: 116ch; min-height: 100vh; margin: 0 auto; padding: 0 2ch; display: grid; grid-template-rows: auto 1fr auto }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 3ch; padding: 14px 0 }
+.app { min-height: 100dvh; padding: 0 1ch; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 3ch; padding: 8px 1ch 4px }
 nav { display: flex; flex-wrap: wrap; flex: 1 } nav button { background: none } nav button[aria-current=page] { background: var(--ink); color: var(--bg) }
-main { align-content: start; padding-bottom: var(--l) }
-footer { position: sticky; bottom: 0; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 6px 0; min-height: calc(var(--l) + 13px); color: var(--soft); overflow-wrap: anywhere }
+main { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding-bottom: 8px } main > .note { margin-inline: 1ch }
+/* The page fills the window. The boxes share the height, and only the text in them (.body) scrolls. */
+.page, .col { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; min-height: 0 } .fill { flex: 1 1 0; min-height: 0 }
+.panes { display: grid; grid-template-columns: clamp(34ch, 25%, 56ch) minmax(0, 1fr); gap: 1ch } .side > .box:first-child { max-height: 50% }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1ch }
+.body { flex: 1 1 auto; min-height: 0; overflow: auto; align-content: start } .body:not(.rows) { margin: -2px; padding: 2px }
+/* The backups and their files are next to each other, or in a narrow window one above the other. */
+.work { container-type: inline-size } .activity { flex: 2 1 0; min-height: 0 } .activity.busy { flex-grow: 3 }
+.tops { flex: 3 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px } .tops.busy { flex-grow: 2 } .backups { flex: 0 1 auto; min-height: calc(var(--l) * 8) } .files { flex: 1 1 calc(var(--l) * 7); min-height: 0 }
+@container (min-width: 1000px) { .tops { flex-direction: row; gap: 1ch } .tops > .box { flex: 1 1 0; min-width: 0 } }
+footer { display: flex; justify-content: space-between; gap: 2ch; position: sticky; bottom: 0; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 4px 1ch; min-height: calc(var(--l) + 9px); color: var(--soft); overflow-wrap: anywhere }
 kbd { font: inherit; font-weight: 700; color: var(--go) } .keys span { margin-right: 3ch }
+footer.error { background: var(--bad); color: var(--bg) } footer.error .link { color: inherit; flex: none }
 
-.box { position: relative; border: 1px solid var(--line); padding: 18px 2ch 14px; margin-top: calc(var(--l) / 2); min-width: 0 }
-.box > h2, .box > form > h2 { position: absolute; top: calc(var(--l) / -2); left: 1ch; max-width: calc(100% - 2ch); padding: 0 1ch; background: var(--bg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.box { position: relative; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); padding: 16px 1ch 10px 2ch; margin-top: calc(var(--l) / 2); min-width: 0 }
+.box > h2 { position: absolute; top: calc(var(--l) / -2); left: 1ch; max-width: calc(100% - 2ch); padding: 0 1ch; background: var(--bg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .stack { display: grid; gap: 14px; min-width: 0 } .stack > * { min-width: 0 } .tight { gap: 4px }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 1ch } .grow { flex: 1; min-width: 0 }
 .path { overflow-wrap: anywhere }
@@ -44,31 +54,46 @@ input:checked::before, input[type=checkbox]:indeterminate::before { color: var(-
 .check { display: flex; align-items: flex-start; gap: 1ch; min-width: 0; overflow-wrap: anywhere }
 .fields { display: grid; grid-template-columns: 17ch minmax(0, 1fr); gap: 12px 2ch; align-items: start } .fields > label, .fields > .label { color: var(--soft); padding: 2px 0 } .fields > div, .fields > .check { padding: 2px 0 }
 
-/* The list of servers: "> " marks the one that is shown below. */
-.servers > * { display: grid; grid-template-columns: 2ch minmax(12ch, 1fr) 17ch 24ch 10ch 20ch; width: 100%; padding: 2px 0; text-align: left; background: none }
-.servers > * > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.servers [aria-current=true] { background: var(--raise); font-weight: 700 } .servers [aria-current=true] > :first-child { color: var(--go) }
-.servers button:hover:not(:disabled) * { color: inherit }
+/* Lists that the arrow keys move in. The chosen row is grey, and has a mark in front while the list has the keyboard. */
+.rows > button { display: block; width: 100%; padding: 1px 1ch; text-align: left; background: none; white-space: normal; overflow-wrap: anywhere }
+.rows > button:hover:not(:disabled) { background: var(--raise); color: inherit } .rows > [aria-current=true], tr[aria-selected=true] { background: var(--raise) }
+[data-row]:focus { outline: none } .rows > button:focus, tr[data-row]:focus { background: var(--raise); box-shadow: inset 3px 0 var(--go) } input[data-row]:focus { background: var(--raise); box-shadow: 0 0 0 1px var(--go) }
+.servers > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1ch; padding-block: 4px } .servers .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .servers [aria-current=true] .name { font-weight: 700 }
+.servers .soft { grid-column: 1 / -1 }
 
-.table { overflow: auto } .list { max-height: calc(var(--l) * 18) }
+.table { overflow: auto } .listing { display: flex; flex-direction: column; gap: 4px; min-height: 0 } .list { min-height: calc(var(--l) * 3) }
 table { border-collapse: collapse; width: 100% } th { text-align: left; white-space: nowrap; font-weight: 400; color: var(--soft); position: sticky; top: 0; background: var(--bg) }
-th, td { padding: 0 3ch 0 0; vertical-align: top } td:has(input), th:first-child:has(.hidden) { width: 4ch; padding-right: 1ch } td.num { white-space: nowrap } .history td { padding-bottom: 6px }
-tr:has(input:checked) { background: var(--raise) }
+th, td { padding: 0 3ch 0 0; vertical-align: top } td:has(input), th:first-child:has(.hidden) { width: 5ch; padding-right: 1ch } td.num { white-space: nowrap } .history td { padding-bottom: 4px }
+tbody tr[data-row] { cursor: default } tbody tr[data-row]:hover { background: var(--raise) } tr[data-row] td { padding-block: 1px } tr[data-row] td:first-child { padding-left: 1ch } th:first-child:has(.hidden) { padding-left: 1ch }
+.actions { padding-top: 6px } .now { min-height: calc(var(--l) * 2) }
+.savebar { position: sticky; bottom: -2px; background: var(--bg); padding: 6px 0 }
+.body:has(> .split), .activity .body { container-type: inline-size } .split { display: grid; gap: 12px 4ch } @container (min-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start } }
+dl { margin: 0; display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 4px 1ch } dt { color: var(--soft) } dd { margin: 0; overflow-wrap: anywhere }
+.job { display: flex; flex-direction: column; gap: 4px; min-height: 0 } .activity .job { min-height: min(100%, calc(var(--l) * 14)) } .activity .job:only-child { height: 100% }
+.live { display: grid; gap: 4px 4ch; min-height: 0; flex: 1; grid-template-rows: auto minmax(0, 1fr) } .live > div { overflow: auto; min-height: 0 } .live h3 { position: sticky; top: 0; background: var(--bg) }
+@container (min-width: 800px) { .live.files { grid-template: minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr) } }
 
 .bar { flex: 1; height: 12px; min-width: 10ch; --cells: repeating-linear-gradient(90deg, #000 0 calc(1ch - 2px), transparent 0 1ch); mask: var(--cells); background: var(--line) }
-.bar i { display: block; height: 100%; background: var(--go) }
+.bar i { display: block; height: 100%; background: var(--go) } .bar i.low { background: var(--bad) }
 details summary { cursor: pointer; width: fit-content } .log { max-height: calc(var(--l) * 10); overflow: auto }
 .file { display: flex; justify-content: space-between; gap: 2ch; padding-right: 1ch } .file > :last-child { white-space: nowrap }
-.tree { border: 1px solid var(--line); max-height: calc(var(--l) * 15); overflow: auto; padding: 6px 1ch }
+.tree { border: 1px solid var(--line); height: max(calc(var(--l) * 10), calc(100dvh - var(--l) * 22)); overflow: auto; padding: 6px 1ch } .tree.rows { height: auto; max-height: max(calc(var(--l) * 10), calc(100dvh - var(--l) * 24)) } .rows > p { padding: 1px 1ch }
 .tree ul { list-style: none; padding-left: 4ch } .tree > ul { padding: 0 } .tree li button { background: none; padding: 0 1ch 0 0 } .tree .inside { padding-left: 6ch }
 .changes { list-style: '- '; padding-left: 2ch }
 .spinner::before { content: '|'; animation: spin .6s steps(1) infinite } @keyframes spin { 0% { content: '|' } 25% { content: '/' } 50% { content: '-' } 75% { content: '\\' } }
 dialog.box { width: min(64ch, 92vw); margin: auto; background: var(--bg); color: inherit; border-color: var(--go); overflow: visible } dialog::backdrop { background: rgb(0 0 0 / .55) }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 
-@media (max-width: 860px) { .servers > * { grid-template-columns: 2ch minmax(8ch, 1fr) 17ch 24ch } .servers > * > :nth-child(n + 5) { display: none } }
+@media (min-width: 861px) and (min-height: 520px) { .app { height: 100dvh } main { overflow: hidden } }
+/* A small window: one box under the other, and the page scrolls. What is backed up and the disk come last. */
+@media (max-width: 860px), (max-height: 519px) {
+  .panes, .two { display: flex; flex-direction: column } .side { display: contents } .side > :nth-child(n + 2) { order: 1 } .side > .box:first-child { max-height: none }
+  .box, .col, .fill, .tops { flex: none } .fill > .body { overflow: visible } .files .body { max-height: calc(var(--l) * 12) } .list { max-height: calc(var(--l) * 14) } .live > div { max-height: calc(var(--l) * 12) } .activity .body { max-height: calc(var(--l) * 24) } .savebar { bottom: calc(var(--l) + 9px) } .tree { height: calc(var(--l) * 12) }
+}
 @media (max-width: 640px) {
-  .app { padding: 0 1ch } .box { padding-inline: 1ch } .servers > * { grid-template-columns: 2ch minmax(0, 1fr) 17ch } .servers > * > :nth-child(n + 4) { display: none }
+  .list th:last-child, .list td:last-child { display: none }
+  .history thead { display: none } .history, .history tbody, .history tr, .history td { display: block } .history td { padding: 0 } .history td:empty { display: none } .history tr { padding-bottom: 10px }
+  .box { padding-inline: 1ch }
   .fields { grid-template-columns: minmax(0, 1fr); gap: 2px } .fields > :nth-child(even) { margin-bottom: 10px } th, td { padding-right: 1ch }
   header { justify-content: space-between } nav { order: 1; flex-basis: 100%; margin-left: -1ch } nav button::before { display: none }
 }

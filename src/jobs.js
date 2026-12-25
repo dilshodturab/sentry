@@ -23,7 +23,7 @@ export function startJob(info, fn) {
   job.line = e => {
     if (e.kind === 'restic') {
       const d = e.data
-      if (d.message_type === 'status') job.progress = { percent: d.percent_done ?? 0, done: d.bytes_done ?? d.bytes_restored ?? 0, total: d.total_bytes ?? 0 }
+      if (d.message_type === 'status') job.progress = { percent: d.percent_done ?? 0, done: d.bytes_done ?? d.bytes_restored ?? 0, total: d.total_bytes ?? 0, left: d.seconds_remaining ?? null }
       if (d.message_type === 'status') job.current = d.current_files ?? []
       if (d.message_type === 'verbose_status' && ['new', 'modified'].includes(d.action)) {
         const f = job.files ||= { new: 0, modified: 0, list: [] }

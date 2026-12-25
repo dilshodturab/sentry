@@ -33,7 +33,7 @@ export async function sendAlert(title, text) {
   })
   const { telegram } = getSecrets()
   if (!telegram?.token) return { telegram: false }
-  if (!telegram.chat) throw new Error('Telegram is not finished: type your username in Settings and click Save Telegram')
+  if (!telegram.chat) throw new Error('Telegram is not finished: type your username in App settings and click Save Telegram')
   await telegramApi(telegram.token, 'sendMessage', { chat_id: telegram.chat, text: `❌ ${title}\n${text}` })
   return { telegram: true }
 }

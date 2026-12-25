@@ -328,7 +328,8 @@ test('restore one file, also from the other server', part('restore'), async () =
 })
 
 test('open backups as folders with dates', part('restore'), async () => {
-  const { openView, closeView, viewPath } = await import('../src/view.js')
+  const { openView, closeView, viewPath, runPath } = await import('../src/view.js')
+  const { refresh } = await import('../src/backup.js')
   if (!existsSync('/dev/fuse')) { // e.g. in a sandbox: copy the files instead of a real mount
     const real = readdirBin('restic'); renameSync(real, at('restic-real'))
     writeFileSync(real, `#!/bin/bash
@@ -346,6 +347,14 @@ echo "Now serving the repository at $to"; exec sleep 60
   assert.equal(readFileSync(join(path, dates.at(-1), before), 'utf8'), text)
   assert.equal(viewPath('server-1', 'local'), path)
   assert.equal(await openView('server-1', 'local'), path) // a second click is fine
+  const run = (await refresh('server-1', 'local')).find(r => r.complete) // the newest one
+  assert.equal(runPath('server-1', 'local', run.id), join(path, dates.at(-1)))
+  assert.equal(runPath('server-1', 'local', 'other'), null)
+  const { browse } = await import('../src/restore.js')
+  const list = p => browse('server-1', 'local', run.id, p).then(l => l.map(i => `${i.type} ${i.path}`))
+  assert((await list(join(ROOT, 'root'))).includes(`dir ${join(ROOT, 'root/app')}`))
+  assert((await list(join(ROOT, 'root/app'))).includes(`file ${before}`))
+  assert.deepEqual(await list(before), [`file ${before}`]) // a single file that was backed up
   closeView('server-1', 'local')
   assert.equal(viewPath('server-1', 'local'), null); assert(!existsSync(path))
 })

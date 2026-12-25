@@ -70,13 +70,13 @@ export async function discardRestore(id) {
   await ask(j.target, 'discard', { RESTORE_ID: j.id }, { root: true })
 }
 
-/** One folder of a backup, for restoring a single file. */
+/** What is in one folder of a backup. For the path of a file it is that file. */
 export async function browse(server, to, run, path) {
   if (path !== '/' && !full(path)) throw new Error('Path not valid')
   const repo = await openRepo(server, to)
   const files = (await repo.runs()).find(r => r.id === run)?.parts.find(p => p.part === 'files')
   if (!files) throw new Error('Backup not found')
   return (await repo.restic('ls', '--json', '--no-lock', files.snapshot, path)).split('\n').filter(Boolean).map(l => JSON.parse(l))
-    .filter(n => (n.struct_type === 'node' || n.message_type === 'node') && n.path !== path && n.path.slice(0, n.path.lastIndexOf('/')) === (path === '/' ? '' : path))
+    .filter(n => (n.struct_type === 'node' || n.message_type === 'node') && (n.path === path ? n.type !== 'dir' : n.path.slice(0, n.path.lastIndexOf('/')) === (path === '/' ? '' : path)))
     .map(n => ({ name: n.name, path: n.path, type: n.type, size: n.size }))
 }

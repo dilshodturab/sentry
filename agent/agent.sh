@@ -10,7 +10,7 @@ cd /
 
 DIR=$HOME/.server-backup
 RESTIC=$DIR/restic
-export RESTIC_CACHE_DIR=$DIR/cache RESTIC_PROGRESS_FPS=0.5
+export RESTIC_CACHE_DIR=$DIR/cache RESTIC_PROGRESS_FPS=1
 MONGOD_CONF=${MONGOD_CONF:-/etc/mongod.conf}
 UNIT_DIR=${UNIT_DIR:-/etc/systemd/system}
 
@@ -322,7 +322,7 @@ backup_files() {
   while IFS= read -r p; do [ -n "$p" ] && args+=(--exclude "$p"); done <<<"$SKIP"
   # Live database folders are never copied as plain files, and neither are our own passwords.
   args+=(--exclude "$DIR" --exclude .server-backup --exclude "$(mongo_dbpath)" --exclude /var/lib/postgresql)
-  step 'Files'
+  step 'Copying files'
   backup_part files --verbose=2 "${args[@]}" -- "${paths[@]}"; rc=$?
   case $rc in
     0) ;;

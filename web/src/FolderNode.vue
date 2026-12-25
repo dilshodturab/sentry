@@ -9,8 +9,8 @@ function expand(i) { i.open = !i.open; if (i.open && !i.items && !i.loading) emi
   <ul>
     <li v-for="i in items" :key="i.path">
       <div class="check">
-        <input type="checkbox" :aria-label="i.path" :checked="chosen.includes(i.path) || under(i.path)" :disabled="under(i.path)" :indeterminate.prop="!chosen.includes(i.path) && inside(i.path)" @change="emit('toggle', i.path, $event.target.checked)">
-        <button v-if="i.type === 'dir'" type="button" :aria-expanded="i.open" @click="expand(i)">{{ i.open ? '▾' : '▸' }} {{ i.name }}</button>
+        <input type="checkbox" data-row :aria-label="i.path" :checked="chosen.includes(i.path) || under(i.path)" :disabled="under(i.path)" :indeterminate.prop="!chosen.includes(i.path) && inside(i.path)" @change="emit('toggle', i.path, $event.target.checked)">
+        <button v-if="i.type === 'dir'" type="button" tabindex="-1" :aria-expanded="i.open" @click="expand(i)">{{ i.open ? '▾' : '▸' }} {{ i.name }}</button>
         <span v-else class="soft">{{ i.name }}</span>
       </div>
       <template v-if="i.open">
