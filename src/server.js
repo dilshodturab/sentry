@@ -9,6 +9,7 @@ import { openView, closeView, viewPath, showFolder } from './view.js'
 import { startScheduler, syncTimers, forecast, problems } from './schedule.js'
 import { ask, askFast, access, needRoot, givePassword, skipPassword, forgetPassword, isRemembered, NeedPassword, sshHosts } from './ssh.js'
 import { sendAlert, findTelegramChat } from './alerts.js'
+import { themeColors } from './theme.js'
 
 const DIST = join(import.meta.dirname, '../web/dist')
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
@@ -40,7 +41,7 @@ function overview() {
         }
       }),
     })),
-    defaults: c.defaults, storage: c.storage, space: forecast(),
+    defaults: c.defaults, storage: c.storage, space: forecast(), colors: themeColors(),
     telegram: secrets.telegram ? { username: secrets.telegram.username || '' } : null,
     jobs: [...jobs.values()].map(view).reverse(), history: history.slice(-200).reverse(), problems: [...(codeTime() > startCode ? ['The app was updated. Restart it to use the new version.'] : []), ...problems.values()],
   }

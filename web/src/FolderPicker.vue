@@ -18,8 +18,8 @@ function toggle(path, on) {
 
 <template>
   <div class="tree">
-    <p v-if="root.loading" class="soft small" role="status"><span class="spinner" /> Loading folders…</p>
-    <p v-else-if="root.error" class="bad small">{{ root.error }} <button type="button" class="link small" @click="load(root)">Try again</button></p>
+    <p v-if="root.loading" class="soft" role="status"><span class="spinner" /> Loading folders…</p>
+    <p v-else-if="root.error" class="bad">{{ root.error }} <button type="button" class="link" @click="load(root)">Try again</button></p>
     <FolderNode v-else-if="root.items" :items="root.items" :chosen="chosen" @toggle="toggle" @open="load" />
   </div>
 </template>

@@ -36,22 +36,20 @@ async function discard() { await act('restore/discard', { id: job.value.id }, 'N
 </script>
 
 <template>
-  <h1>Restore</h1>
-
-  <section v-if="job" class="panel stack">
-    <h2>{{ job.server }} → {{ job.target }}</h2>
+  <section v-if="job" class="box stack">
+    <h2>Restore {{ job.server }} to {{ job.target }}</h2>
     <JobProgress v-if="job.status === 'running'" :job="job" />
 
     <template v-else-if="job.status === 'waiting'">
       <p>Nothing has changed on {{ job.target }} yet. This backup is from {{ when(job.preview.time) }}. If you continue:</p>
-      <ul class="stack tight" style="margin: 0">
-        <li v-if="job.only"><span class="mono">{{ job.only }}</span> goes to <span class="mono">{{ job.onlyTo }}</span></li>
+      <ul class="changes">
+        <li v-if="job.only"><span class="path">{{ job.only }}</span> goes to <span class="path">{{ job.onlyTo }}</span></li>
         <li>{{ job.preview.newFiles }} new files, {{ job.preview.changedFiles }} {{ job.only && job.only !== job.onlyTo ? 'files are different from the ones on the server, and those stay' : 'files are replaced (the old ones are saved first)' }}</li>
         <li v-if="job.preview.mongodb">MongoDB: <strong>all databases are replaced</strong> ({{ size(job.preview.mongodb.bytes) }}). The old folder is kept.</li>
         <li v-if="job.preview.postgres.length">PostgreSQL: <strong>{{ job.preview.postgres.join(', ') }}</strong> {{ job.preview.postgres.length > 1 ? 'are' : 'is' }} replaced. The old data is not kept.</li>
       </ul>
-      <details v-if="job.preview.files.length"><summary>Show files</summary><div class="log mono"><div v-for="x in job.preview.files" :key="x.path" :class="{ warn: x.how === 'changed' }">{{ x.how === 'changed' ? 'replace' : 'new' }} {{ x.path }}</div></div></details>
-      <p v-for="w in job.warnings" :key="w" class="note warn small">{{ w }}</p>
+      <details v-if="job.preview.files.length"><summary>Show files</summary><div class="log"><div v-for="x in job.preview.files" :key="x.path" :class="{ warn: x.how === 'changed' }">{{ x.how === 'changed' ? 'replace' : 'new' }} {{ x.path }}</div></div></details>
+      <p v-for="w in job.warnings" :key="w" class="note warn">{{ w }}</p>
       <form class="stack tight" @submit.prevent="apply">
         <label for="confirm">Type <strong>{{ job.target }}</strong> to confirm</label>
         <div class="row"><input id="confirm" v-model="typed" class="grow" autocomplete="off"><button class="go" :disabled="typed.trim() !== job.target">Restore to {{ job.target }}</button><button type="button" @click="discard">Cancel</button></div>
@@ -59,21 +57,22 @@ async function discard() { await act('restore/discard', { id: job.value.id }, 'N
     </template>
 
     <template v-else>
-      <p class="note" :class="{ bad: job.status === 'failed' }">{{ job.status === 'done' ? 'Restore finished.' : `Restore failed: ${job.error}` }}</p>
+      <p :class="job.status === 'failed' ? 'note bad' : 'good'">{{ job.status === 'done' ? 'Restore finished.' : `Restore failed: ${job.error}` }}</p>
       <div v-if="job.sites?.length" class="stack tight">
         <h3>Sites on the new server</h3>
-        <div v-for="x in job.sites" :key="x.name" class="row"><span class="dot" :class="x.ok ? 'good' : 'bad'" />{{ x.name }} <span class="soft small">{{ x.ok ? `answers (${x.code})` : x.code ? `error ${x.code}` : 'does not answer' }}</span></div>
-        <p class="soft small">Now point your domain (DNS) to the IP address of {{ job.target }}.</p>
+        <div v-for="x in job.sites" :key="x.name" class="row"><span :class="x.ok ? 'good' : 'bad'">{{ x.ok ? 'ok' : 'failed' }}</span>{{ x.name }} <span class="soft">{{ x.ok ? `answers (${x.code})` : x.code ? `error ${x.code}` : 'does not answer' }}</span></div>
+        <p class="soft">Now point your domain (DNS) to the IP address of {{ job.target }}.</p>
       </div>
-      <p v-for="w in job.warnings" :key="w" class="note warn small">{{ w }}</p>
-      <details><summary>Details</summary><div class="log small"><div v-for="(l, i) in job.log" :key="i">{{ l.text }}</div></div></details>
+      <p v-for="w in job.warnings" :key="w" class="note warn">{{ w }}</p>
+      <details><summary>Details</summary><div class="log"><div v-for="(l, i) in job.log" :key="i">{{ l.text }}</div></div></details>
       <div><button @click="jobId = null">Start another restore</button></div>
     </template>
   </section>
 
-  <p v-else-if="!servers.some(s => s.places.some(p => p.runs.length))" class="soft">There are no backups yet. Make one on the Servers page first.</p>
+  <section v-else-if="!servers.some(s => s.places.some(p => p.runs.length))" class="box"><h2>Restore</h2><p class="soft">There are no backups yet. Make one on the Servers page first.</p></section>
 
-  <form v-else class="panel stack" @submit.prevent="prepare">
+  <form v-else class="box stack" @submit.prevent="prepare">
+    <h2>Restore</h2>
     <div class="fields">
       <label for="r-server">Backup of</label>
       <select id="r-server" v-model="server"><option v-for="s in servers" :key="s.name">{{ s.name }}</option></select>
@@ -81,24 +80,24 @@ async function discard() { await act('restore/discard', { id: job.value.id }, 'N
         <label for="r-to">Kept on</label>
         <select id="r-to" v-model="to"><option v-for="p in places" :key="p.to" :value="p.to">{{ place(p.to) }}</option></select>
         <label for="r-run">Date</label>
-        <select id="r-run" v-model="run"><option v-for="r in runs" :key="r.id" :value="r.id">{{ when(r.time) }} · {{ has(r) }} · {{ size(r.bytes) }}</option></select>
+        <select id="r-run" v-model="run"><option v-for="r in runs" :key="r.id" :value="r.id">{{ when(r.time) }}, {{ has(r) }}, {{ size(r.bytes) }}</option></select>
         <span class="label">What</span>
         <div>
-          <label class="check"><input v-model="mode" type="radio" value="all"> Everything: files, databases and services</label>
-          <label class="check"><input v-model="mode" type="radio" value="one"> One file or folder</label>
+          <label class="check"><input v-model="mode" name="mode" type="radio" value="all"> Everything: files, databases and services</label>
+          <label class="check"><input v-model="mode" name="mode" type="radio" value="one"> One file or folder</label>
         </div>
         <template v-if="mode === 'one'">
           <span class="label">Choose it</span>
           <div class="stack tight">
-            <div class="row"><span class="mono grow">{{ path }}</span><button v-if="path !== '/'" type="button" @click="browse(path.slice(0, path.lastIndexOf('/')) || '/')">Up</button></div>
+            <div class="row"><span class="path grow">{{ path }}</span><button v-if="path !== '/'" type="button" @click="browse(path.slice(0, path.lastIndexOf('/')) || '/')">Up</button></div>
             <div class="tree">
-              <p v-if="!items" class="soft small" role="status"><span class="spinner" /> Loading…</p>
-              <p v-else-if="!items.length" class="soft small">This folder is empty</p>
-              <label v-for="i in items || []" :key="i.path" class="check"><input v-model="only" type="radio" :value="i.path"><button v-if="i.type === 'dir'" type="button" class="link mono" @click="browse(i.path)">{{ i.name }}/</button><span v-else class="mono">{{ i.name }}</span></label>
+              <p v-if="!items" class="soft" role="status"><span class="spinner" /> Loading…</p>
+              <p v-else-if="!items.length" class="soft">This folder is empty</p>
+              <label v-for="i in items || []" :key="i.path" class="check"><input v-model="only" name="only" type="radio" :value="i.path"><button v-if="i.type === 'dir'" type="button" class="link" @click="browse(i.path)">{{ i.name }}/</button><span v-else class="path">{{ i.name }}</span></label>
             </div>
             <template v-if="only">
-              <label class="check"><input v-model="keepPlace" type="radio" :value="false"> Put it in <span class="mono">{{ newPlace }}</span></label>
-              <label class="check"><input v-model="keepPlace" type="radio" :value="true"> Put it back in <span class="mono">{{ only }}</span> and replace what is there</label>
+              <label class="check"><input v-model="keepPlace" name="keep" type="radio" :value="false"> Put it in <span class="path">{{ newPlace }}</span></label>
+              <label class="check"><input v-model="keepPlace" name="keep" type="radio" :value="true"> Put it back in <span class="path">{{ only }}</span> and replace what is there</label>
             </template>
           </div>
         </template>
@@ -111,6 +110,6 @@ async function discard() { await act('restore/discard', { id: job.value.id }, 'N
       </template>
       <template v-else><span /><p class="soft">This server has no backups yet.</p></template>
     </div>
-    <div class="row"><button class="go" :disabled="!run || !target || (mode === 'one' && !only)">Check what will change</button><span class="soft small">You confirm before anything is replaced.</span></div>
+    <div class="row"><button class="go" :disabled="!run || !target || (mode === 'one' && !only)">Check what will change</button><span class="soft">You confirm before anything is replaced.</span></div>
   </form>
 </template>

@@ -49,9 +49,23 @@ replaced and **not** kept. The new server's own `/root/.ssh` is never replaced; 
 
 Programs are installed only on Ubuntu and Debian.
 
+## Keys
+
+The page looks and works like a terminal program. On Omarchy it also takes the colors of your current theme.
+Buttons show their key, for example **b** Back up. The mouse works everywhere too.
+
+| Key | What it does |
+| --- | --- |
+| `1` `2` `3` `4` | Servers, Restore, History, Settings |
+| `↑` `↓` or `k` `j` | Choose a server |
+| `b` `r` `o` `s` | Back up, restore, open backups, settings of the chosen server |
+| `a` `B` | Add a server, back up all servers |
+| `d` | Details of the running job |
+| `Esc` | Leave a text field, then cancel |
+
 ## Open backups as folders
 
-**Open backups** on a server card shows each backup as a normal read-only folder with its date, for example
+**Open backups** on the Servers page shows each backup as a normal read-only folder with its date, for example
 `2026-12-25 03-00`, and opens the file manager. Copy out what you need, then click **Close**. It uses no extra disk
 space and needs the package `fuse3`. While it is open, programs of your user can read these files without the password.
 Databases are not shown there.
@@ -64,7 +78,7 @@ Databases are not shown there.
 
 ## Deleting old backups
 
-The app never deletes a backup by itself. Click **All backups** on a server card, tick the ones you do not need and
+The app never deletes a backup by itself. Choose the server, tick the backups you do not need and
 delete them. Each backup is complete on its own, so deleting one never damages another. The app warns you when the disk
 is almost full.
 

@@ -96,3 +96,12 @@ test('restic finds fusermount when the system has only fusermount3', async () =>
   assert.equal(fusePath(path), path) // both names are there now
   assert.throws(() => fusePath(join(home, 'nothing')), /fuse3/)
 })
+
+test('page colors come from the Omarchy theme and can always be read', async () => {
+  const { pageColors, contrast } = await import('../src/theme.js')
+  const c = pageColors('mode = "light"\nbackground = "#ffffff"\nforeground = #222222\naccent = "#1144cc" # blue\nyellow = "#ffee88"\nred = "#cc0000"\n')
+  assert.deepEqual([c.dark, c.bg, c.ink, c.go], [false, '#ffffff', '#222222', '#1144cc'])
+  for (const k of ['soft', 'go', 'good', 'bad', 'warn']) assert.ok(contrast(c[k], c.bg) >= 4.5, k) // green is missing, yellow was too weak
+  assert.equal(pageColors('accent = "#1144cc"'), null)
+  assert.equal(pageColors(''), null)
+})

@@ -29,10 +29,21 @@ export async function post(path, body) {
   return data
 }
 
+/** The colors of the desktop theme. They are kept for the next visit, so the page does not flash in other colors first. */
+export function paint(colors) {
+  const text = JSON.stringify(colors || null)
+  if (text === paint.last) return
+  paint.last = text; localStorage.setItem('colors', text)
+  const { dark, ...rest } = colors || {}, css = document.documentElement.style
+  css.cssText = ''
+  if (colors) css.colorScheme = dark ? 'dark' : 'light'
+  for (const [k, v] of Object.entries(rest)) css.setProperty('--' + k, v)
+}
+
 let timer
 export async function load() {
   clearTimeout(timer)
-  try { store.data = await call('state'); store.offline = false } catch (e) { store.offline = e instanceof TypeError ? 'The app is not running. Start it again to continue.' : e.message }
+  try { store.data = await call('state'); store.offline = false; paint(store.data.colors) } catch (e) { store.offline = e instanceof TypeError ? 'The app is not running. Start it again to continue.' : e.message }
   const busy = store.data?.jobs.some(j => j.status === 'running')
   timer = setTimeout(load, busy ? 1000 : 4000)
 }

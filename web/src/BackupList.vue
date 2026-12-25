@@ -13,8 +13,8 @@ async function remove() { if (await act('delete', { server: props.server, to: pr
 </script>
 
 <template>
-  <div class="stack">
-    <div class="table">
+  <div class="stack tight">
+    <div class="table list">
       <table>
         <thead><tr><th><span class="hidden">Choose</span></th><th>Date</th><th>What</th><th>Size</th><th>New data</th></tr></thead>
         <tbody>
@@ -27,11 +27,12 @@ async function remove() { if (await act('delete', { server: props.server, to: pr
         </tbody>
       </table>
     </div>
-    <p class="soft small">Backups stay until you delete them here. Deleting one never damages the others, and it frees only the data that no other backup uses.</p>
-    <div v-if="sure" class="note bad stack tight">
-      <p><strong>Delete {{ n }} of {{ server }} from {{ place(p.to) }}?</strong> This cannot be undone.<template v-if="allGood"> <strong>No good backup will be left there.</strong></template></p>
+    <div v-if="sure" class="stack tight">
+      <p class="note bad"><strong>Delete {{ n }} of {{ server }} from {{ place(p.to) }}?</strong> This cannot be undone.<template v-if="allGood"> <strong>No good backup will be left there.</strong></template></p>
+      <p class="soft">The other backups stay complete. Only data that none of them uses is freed.</p>
       <div class="row"><button class="danger" :disabled="busy" @click="remove">Yes, delete {{ n }}</button><button @click="sure = false">Cancel</button></div>
     </div>
-    <div v-else><button class="danger" :disabled="!chosen.length || busy" @click="sure = true">{{ chosen.length ? `Delete ${n}` : 'Delete chosen backups' }}</button></div>
+    <div v-else-if="chosen.length"><button class="danger" :disabled="busy" @click="sure = true">Delete {{ n }}</button></div>
+    <p v-else class="soft">Backups stay until you delete them. Tick one to delete it.</p>
   </div>
 </template>
