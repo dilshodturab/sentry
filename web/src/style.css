@@ -1,0 +1,58 @@
+:root {
+  --bg: #f3f5f4; --panel: #fff; --ink: #17201d; --soft: #5d6b66; --line: #d9dfdc; --hover: #edf1ef;
+  --go: #1f7a5c; --go-ink: #fff; --good: #1f7a5c; --bad: #b3372b; --warn: #8f5b00; --bad-bg: #fbecea; --warn-bg: #fbf3e0; --good-bg: #e6f3ee;
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121715; --panel: #1a211e; --ink: #e6ece9; --soft: #94a39d; --line: #2d3733; --hover: #232c28;
+    --go: #4fbf97; --go-ink: #0b1712; --good: #62cda6; --bad: #f08a7e; --warn: #e2b05a; --bad-bg: #35201d; --warn-bg: #322817; --good-bg: #1a3029;
+  }
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em } h2 { font-size: 17px; font-weight: 650 } h3 { font-size: 14px; font-weight: 650 }
+.app { max-width: 980px; margin: 0 auto; padding: 0 20px 80px }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 20px 0 }
+header strong { font-size: 16px; margin-right: auto }
+nav { display: flex; gap: 4px }
+nav button { border: 0; background: none; color: var(--soft); padding: 6px 12px }
+nav button[aria-current=page] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line) }
+button, input, select { font: inherit; color: inherit }
+button { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 14px; cursor: pointer; white-space: nowrap }
+button:hover:not(:disabled) { background: var(--hover) }
+button:disabled { opacity: .5; cursor: default }
+button.go { background: var(--go); border-color: var(--go); color: var(--go-ink); font-weight: 600 }
+button.go:hover:not(:disabled) { background: var(--go); filter: brightness(1.08) }
+button.danger { color: var(--bad) }
+button.link { border: 0; background: none; padding: 0; color: var(--go); text-decoration: underline; text-underline-offset: 3px; white-space: normal; text-align: left }
+:focus-visible { outline: 2px solid var(--go); outline-offset: 2px }
+input:not([type=checkbox]):not([type=radio]), select { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0 }
+input[type=checkbox], input[type=radio] { accent-color: var(--go); width: 16px; height: 16px; margin: 0; flex: none }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px }
+.stack { display: grid; gap: 14px; min-width: 0 } .tight { gap: 6px }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px } .grow { flex: 1; min-width: 0 }
+.soft { color: var(--soft) } .small { font-size: 13px } .mono { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere }
+.good { color: var(--good) } .bad { color: var(--bad) } .warn { color: var(--warn) }
+.note { border-radius: 8px; padding: 10px 14px; background: var(--good-bg); overflow-wrap: anywhere } .note.bad { background: var(--bad-bg) } .note.warn { background: var(--warn-bg) }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none } .dot.good { background: var(--good) } .dot.bad { background: var(--bad) }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden } .bar i { display: block; height: 100%; background: var(--go); transition: width .4s }
+.places { display: grid; border-top: 1px solid var(--line) } .places > div { padding: 10px 0; border-bottom: 1px solid var(--line) } .places > div:last-child { border-bottom: 0; padding-bottom: 0 }
+.fields { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px 20px; align-items: start } .fields > label, .fields > .label { padding-top: 7px; font-weight: 550 }
+.check { display: flex; align-items: center; gap: 8px; padding: 4px 0; min-width: 0 }
+.tree { border: 1px solid var(--line); border-radius: 8px; max-height: 320px; overflow: auto; padding: 6px 10px; background: var(--bg) }
+.tree ul { list-style: none; margin: 0; padding: 0 0 0 22px } .tree > ul { padding: 0 }
+.tree li button { border: 0; background: none; padding: 2px 6px; font-family: var(--mono); font-size: 13px }
+.tree .inside { padding: 2px 0 6px 28px } .tree li button.link { padding: 0; font: inherit }
+.spinner { display: inline-block; width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; border: 2px solid var(--line); border-top-color: var(--go); border-radius: 50%; animation: spin .7s linear infinite }
+@keyframes spin { to { transform: rotate(1turn) } }
+dialog { width: min(480px, 92vw); color: inherit } dialog::backdrop { background: rgb(0 0 0 / .45) }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.file { display: flex; justify-content: space-between; gap: 16px; padding: 2px 8px 2px 0 } .file > :last-child { white-space: nowrap }
+.table { overflow-x: auto } table { border-collapse: collapse; width: 100% } th { text-align: left; font-weight: 550; color: var(--soft); font-size: 13px }
+th, td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top } td.num { font-variant-numeric: tabular-nums; white-space: nowrap }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); max-width: min(620px, 92vw); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 10px; z-index: 5 } .toast.bad { background: var(--bad); color: var(--panel) }
+details summary { cursor: pointer; color: var(--soft); font-size: 13px } .log { max-height: 220px; overflow: auto; margin-top: 6px }
+@media (max-width: 640px) { .panel .row > .grow { flex: 1 1 220px } .fields { grid-template-columns: minmax(0, 1fr); gap: 6px } .fields > :nth-child(even) { margin-bottom: 10px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }

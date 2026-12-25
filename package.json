@@ -1,0 +1,28 @@
+{
+  "name": "server-backup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Back up servers with one click and restore any of them to a new server",
+  "bin": {
+    "server-backup": "src/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "vite build web",
+    "dev": "vite web",
+    "start": "node src/cli.js serve",
+    "test": "node --test test/unit.test.js",
+    "test:e2e": "E2E_PART=backup node --test test/e2e.test.js & E2E_PART=restore node --test test/e2e.test.js; r=$?; wait $! && exit $r"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.6",
+    "vue": "^3.5.0"
+  }
+}
